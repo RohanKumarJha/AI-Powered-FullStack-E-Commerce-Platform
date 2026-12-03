@@ -23,3 +23,6 @@ eureka:
   instance:
     prefer-ip-address: false
     hostname: ${EUREKA_INSTANCE_HOSTNAME:identity-service}
+
+jwt:
+  secret: ${JWT_SECRET}
