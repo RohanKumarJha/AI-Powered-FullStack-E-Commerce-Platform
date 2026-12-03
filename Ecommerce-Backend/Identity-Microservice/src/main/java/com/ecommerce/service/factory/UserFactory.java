@@ -1,3 +1,4 @@
+
 package com.ecommerce.service.factory;
 
 import com.ecommerce.dto.request.RegisterRequest;
@@ -23,11 +24,22 @@ public class UserFactory {
     }
 
     public User getUserByEmail(String email) {
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmailAndEnabledTrue(email)
                 .orElseThrow(() -> {
-                    log.warn("User not found with email : {}",
-                            email);
-                    return new ResourceNotFoundException("User", "email", email);
+                    log.warn("Active user not found with email: {}", email);
+                    return new ResourceNotFoundException(
+                            "User", "email", email
+                    );
+                });
+    }
+
+    public User getUserById(Long userId) {
+        return userRepository.findByUserIdAndEnabledTrue(userId)
+                .orElseThrow(() -> {
+                    log.warn("Active user not found with userId: {}", userId);
+                    return new ResourceNotFoundException(
+                            "User", "userId", userId
+                    );
                 });
     }
 }

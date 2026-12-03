@@ -1,6 +1,7 @@
 package com.ecommerce.mapper;
 
 import com.ecommerce.dto.request.RegisterRequest;
+import com.ecommerce.dto.request.UpdateUserRequest;
 import com.ecommerce.dto.response.UserResponse;
 import com.ecommerce.model.User;
 import lombok.RequiredArgsConstructor;
@@ -19,5 +20,9 @@ public class UserMapper {
 
     public UserResponse toResponse(User user) {
         return modelMapper.map(user, UserResponse.class);
+    }
+
+    public void updateEntity(UpdateUserRequest request, User user) {
+        modelMapper.map(request, user);
     }
 }
