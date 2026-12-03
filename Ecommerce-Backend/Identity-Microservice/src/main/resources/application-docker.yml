@@ -1,0 +1,21 @@
+
+spring:
+  datasource:
+    url: jdbc:mysql://identity-mysql:3306/${IDENTITY_DATABASE}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${IDENTITY_USER}
+    password: ${IDENTITY_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://eureka-server:8761/eureka/}
+
+  instance:
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:identity-service}
