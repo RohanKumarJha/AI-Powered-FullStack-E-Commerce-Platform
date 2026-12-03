@@ -1,0 +1,23 @@
+services:
+
+  # ==============================
+  # Eureka Server
+  # ==============================
+  eureka-server:
+    image: eureka-server:v1
+    container_name: eureka-server
+    restart: unless-stopped
+    ports:
+      - "${EUREKA_PORT}:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: 8761
+    networks:
+      - ecommerce-network
+
+# ==============================
+# Docker Network
+# ==============================
+networks:
+  ecommerce-network:
+    driver: bridge

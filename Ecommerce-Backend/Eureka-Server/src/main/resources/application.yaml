@@ -1,0 +1,34 @@
+
+server:
+  port: ${SERVER_PORT:8761}
+
+spring:
+  application:
+    name: ${SPRING_APPLICATION_NAME:eureka-server}
+
+  profiles:
+    default: local
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+eureka:
+  client:
+    register-with-eureka: ${EUREKA_REGISTER_WITH_EUREKA:false}
+    fetch-registry: ${EUREKA_FETCH_REGISTRY:false}
+
+  # Don't unnecessarily remove registered microservices
+  # during temporary heartbeat/network failures.
+  server:
+    enable-self-preservation: ${EUREKA_SELF_PRESERVATION:true}
+
+logging:
+  level:
+    com.netflix.eureka: ${EUREKA_LOG_LEVEL:INFO}
+    com.netflix.discovery: ${DISCOVERY_LOG_LEVEL:INFO}
