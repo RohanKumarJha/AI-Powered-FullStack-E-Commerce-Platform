@@ -45,6 +45,13 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    @OneToOne(
+            mappedBy = "user",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private Seller seller;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "user_roles",
@@ -80,6 +87,18 @@ public class User {
     public void removeRole(Role role) {
         roles.remove(role);
         role.getUsers().remove(this);
+    }
+
+    public void addSeller(Seller seller) {
+        this.seller = seller;
+        seller.setUser(this);
+    }
+
+    public void removeSeller() {
+        if (this.seller != null) {
+            this.seller.setUser(null);
+            this.seller = null;
+        }
     }
 
     @PrePersist
