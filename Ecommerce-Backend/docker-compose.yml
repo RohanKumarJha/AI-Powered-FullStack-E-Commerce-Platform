@@ -91,6 +91,27 @@ services:
       - ecommerce-network
 
 
+  # ==============================
+  # Catalog MongoDB
+  # ==============================
+  catalog-mongodb:
+    image: mongo:8.0
+    container_name: catalog-mongodb
+    restart: unless-stopped
+    ports:
+      - "${CATALOG_MONGO_HOST_PORT}:27017"
+    volumes:
+      - catalog-mongodb-data:/data/db
+    healthcheck:
+      test: [ "CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" || exit 1" ]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+    networks:
+      - ecommerce-network
+
+
 # ==============================
 # Docker Network
 # ==============================
@@ -104,3 +125,4 @@ networks:
 # ==============================
 volumes:
   identity-mysql-data:
+  catalog-mongodb-data:
