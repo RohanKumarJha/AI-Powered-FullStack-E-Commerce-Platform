@@ -1,9 +1,9 @@
-
 package com.ecommerce.service.impl;
 
 import com.ecommerce.dto.request.AddressRequest;
 import com.ecommerce.dto.response.AddressResponse;
 import com.ecommerce.exception.AccessDeniedException;
+import com.ecommerce.exception.ResourceAlreadyExistsException;
 import com.ecommerce.mapper.AddressMapper;
 import com.ecommerce.model.Address;
 import com.ecommerce.model.User;
@@ -34,22 +34,38 @@ public class AddressServiceImpl implements AddressService {
     public AddressResponse addAddress(
             Long userId,
             AddressRequest request) {
-
         User user = userFactory.getUserById(userId);
-
         validateOwnership(user);
-
-        if (Boolean.TRUE.equals(request.getIsDefault())) {
+        boolean addressExists =
+                addressRepository
+                        .existsByUserUserIdAndAddressLine1IgnoreCaseAndCityIgnoreCaseAndStateIgnoreCaseAndPostalCodeAndIsActiveTrue(
+                                userId,
+                                request.getAddressLine1().trim(),
+                                request.getCity().trim(),
+                                request.getState().trim(),
+                                request.getPostalCode().trim()
+                        );
+        if (addressExists) {
+            throw new ResourceAlreadyExistsException(
+                    "This address already exists for this user."
+            );
+        }
+        boolean isFirstAddress =
+                !addressRepository.existsByUserUserIdAndIsActiveTrue(userId);
+        boolean shouldBeDefault =
+                isFirstAddress || Boolean.TRUE.equals(request.getIsDefault());
+        if (shouldBeDefault) {
             unsetDefaultAddress(userId, null);
         }
-
         Address address = addressFactory.createAddress(request);
         address.setUser(user);
-
+        address.setIsActive(true);
+        address.setIsDefault(shouldBeDefault);
         Address savedAddress = addressRepository.save(address);
-
-        log.info("Address created successfully for userId: {}", userId);
-
+        log.info(
+                "Address created successfully for userId: {}",
+                userId
+        );
         return addressMapper.toResponse(savedAddress);
     }
 
@@ -58,73 +74,95 @@ public class AddressServiceImpl implements AddressService {
     public AddressResponse updateAddress(
             Long addressId,
             AddressRequest request) {
-
         Address address = addressFactory.getAddressById(addressId);
-
         validateOwnership(address.getUser());
-
         Long userId = address.getUser().getUserId();
-
+        boolean addressExists =
+                addressRepository
+                        .existsByUserUserIdAndAddressLine1IgnoreCaseAndCityIgnoreCaseAndStateIgnoreCaseAndPostalCodeAndAddressIdNotAndIsActiveTrue(
+                                userId,
+                                request.getAddressLine1().trim(),
+                                request.getCity().trim(),
+                                request.getState().trim(),
+                                request.getPostalCode().trim(),
+                                addressId
+                        );
+        if (addressExists) {
+            throw new ResourceAlreadyExistsException(
+                    "This address already exists for this user."
+            );
+        }
         if (Boolean.TRUE.equals(request.getIsDefault())) {
             unsetDefaultAddress(userId, addressId);
         }
-
         addressMapper.updateEntity(request, address);
-
         Address updatedAddress = addressRepository.save(address);
-
-        log.info("Address updated successfully with addressId: {}", addressId);
-
+        log.info(
+                "Address updated successfully with addressId: {}",
+                addressId
+        );
         return addressMapper.toResponse(updatedAddress);
     }
 
     @Override
     @Transactional
     public void deleteAddress(Long addressId) {
-
         Address address = addressFactory.getAddressById(addressId);
-
         validateOwnership(address.getUser());
+        Long userId = address.getUser().getUserId();
+        if (Boolean.TRUE.equals(address.getIsDefault())) {
+            addressRepository
+                    .findFirstByUserUserIdAndIsActiveTrueAndAddressIdNotOrderByUpdatedAtDescAddressIdDesc(
+                            userId,
+                            addressId
+                    )
+                    .ifPresent(nextDefaultAddress -> {
+                        nextDefaultAddress.setIsDefault(true);
 
-        addressRepository.delete(address);
-
-        log.info("Address deleted successfully with addressId: {}", addressId);
+                        log.info(
+                                "New default address selected with addressId: {}",
+                                nextDefaultAddress.getAddressId()
+                        );
+                    });
+        }
+        address.setIsActive(false);
+        address.setIsDefault(false);
+        log.info(
+                "Address soft deleted successfully with addressId: {}",
+                addressId
+        );
     }
 
     @Override
     @Transactional(readOnly = true)
     public AddressResponse getAddressById(Long addressId) {
-
         Address address = addressFactory.getAddressById(addressId);
-
         validateOwnership(address.getUser());
-
-        log.info("Retrieved address successfully with addressId: {}", addressId);
-
+        log.info(
+                "Retrieved address successfully with addressId: {}",
+                addressId
+        );
         return addressMapper.toResponse(address);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AddressResponse> getUserAddresses(Long userId) {
-
         User user = userFactory.getUserById(userId);
-
         validateOwnership(user);
-
         List<AddressResponse> addressResponses =
-                addressRepository.findByUser(user)
+                addressRepository.findByUserAndIsActiveTrue(user)
                         .stream()
                         .map(addressMapper::toResponse)
                         .toList();
-
-        log.info("Retrieved all addresses successfully for userId: {}", userId);
-
+        log.info(
+                "Retrieved all active addresses successfully for userId: {}",
+                userId
+        );
         return addressResponses;
     }
 
     private void validateOwnership(User user) {
-
         if (!user.getEmail().equals(UserContext.getCurrentUserEmail())) {
             throw new AccessDeniedException(
                     "You are not authorized to access this user's address."
@@ -136,7 +174,7 @@ public class AddressServiceImpl implements AddressService {
             Long userId,
             Long excludedAddressId) {
         addressRepository
-                .findByUserUserIdAndIsDefaultTrue(userId)
+                .findByUserUserIdAndIsDefaultTrueAndIsActiveTrue(userId)
                 .ifPresent(address -> {
                     if (!address.getAddressId().equals(excludedAddressId)) {
                         address.setIsDefault(false);

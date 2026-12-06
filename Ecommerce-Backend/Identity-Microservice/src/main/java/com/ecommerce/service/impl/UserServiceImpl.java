@@ -39,6 +39,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
+    @Transactional
     public UserResponse registerUser(RegisterRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new ResourceAlreadyExistsException(
@@ -57,7 +58,9 @@ public class UserServiceImpl implements UserService {
         Role customerRole = roleRepository
                 .findByRoleType(RoleType.CUSTOMER)
                 .orElseThrow(() ->
-                        new RuntimeException("Default CUSTOMER role not found")
+                        new ResourceNotFoundException(
+                                "Default CUSTOMER role not found"
+                        )
                 );
         User user = userFactory.createUser(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -71,6 +74,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserResponse getUserById(Long userId) {
         User user = userFactory.getUserById(userId);
         boolean isAdmin = SecurityContextHolder
@@ -93,6 +97,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserResponse getUserByEmail(String email) {
         User user = userRepository.findByEmailAndEnabledTrue(email)
                 .orElseThrow(() -> new ResourceNotFoundException(

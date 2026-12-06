@@ -4,7 +4,7 @@ spring:
     url: jdbc:h2:mem:identityDb
     driver-class-name: org.h2.Driver
     username: sa
-    password:
+    password: ""
 
   jpa:
     hibernate:
@@ -27,6 +27,3 @@ eureka:
 
   instance:
     prefer-ip-address: true
-
-jwt:
-  secret: ThisIsMySecurityJwtSecretKeyWhichIsResponsibleToMakeSignatureForToken

@@ -14,14 +14,23 @@ public class AddressMapper {
     private final ModelMapper modelMapper;
 
     public Address toEntity(AddressRequest request) {
-        return modelMapper.map(request, Address.class);
+
+        Address address = modelMapper.map(request, Address.class);
+
+        address.setIsActive(true);
+
+        return address;
     }
 
     public AddressResponse toResponse(Address address) {
+
         return modelMapper.map(address, AddressResponse.class);
     }
 
-    public void updateEntity(AddressRequest request, Address address) {
+    public void updateEntity(
+            AddressRequest request,
+            Address address) {
+
         modelMapper.map(request, address);
     }
 }

@@ -11,7 +11,35 @@ import java.util.Optional;
 @Repository
 public interface AddressRepository extends JpaRepository<Address, Long> {
 
-    List<Address> findByUser(User user);
+    List<Address> findByUserAndIsActiveTrue(User user);
 
-    Optional<Address> findByUserUserIdAndIsDefaultTrue(Long userId);
+    Optional<Address> findByAddressIdAndIsActiveTrue(Long addressId);
+
+    Optional<Address> findByUserUserIdAndIsDefaultTrueAndIsActiveTrue(
+            Long userId
+    );
+
+    boolean existsByUserUserIdAndAddressLine1IgnoreCaseAndCityIgnoreCaseAndStateIgnoreCaseAndPostalCodeAndIsActiveTrue(
+            Long userId,
+            String addressLine1,
+            String city,
+            String state,
+            String postalCode
+    );
+
+    boolean existsByUserUserIdAndAddressLine1IgnoreCaseAndCityIgnoreCaseAndStateIgnoreCaseAndPostalCodeAndAddressIdNotAndIsActiveTrue(
+            Long userId,
+            String addressLine1,
+            String city,
+            String state,
+            String postalCode,
+            Long addressId
+    );
+
+    boolean existsByUserUserIdAndIsActiveTrue(Long userId);
+
+    Optional<Address> findFirstByUserUserIdAndIsActiveTrueAndAddressIdNotOrderByUpdatedAtDescAddressIdDesc(
+            Long userId,
+            Long addressId
+    );
 }

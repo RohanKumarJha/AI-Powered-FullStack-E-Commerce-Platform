@@ -6,6 +6,7 @@ import com.ecommerce.dto.request.SellerStatusRequest;
 import com.ecommerce.dto.response.PageResponse;
 import com.ecommerce.dto.response.SellerResponse;
 import com.ecommerce.dto.response.UserResponse;
+import com.ecommerce.exception.BusinessRuleViolationException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.mapper.UserMapper;
@@ -65,7 +66,7 @@ public class AdminServiceImpl implements AdminService {
         Role adminRole = roleRepository
                 .findByRoleType(RoleType.ADMIN)
                 .orElseThrow(() ->
-                        new IllegalStateException(
+                        new ResourceNotFoundException(
                                 "Default ADMIN role not found"
                         )
                 );
@@ -96,9 +97,9 @@ public class AdminServiceImpl implements AdminService {
                 direction
         );
         Page<UserResponse> userPage = userRepository
-                .findAll(pageable)
+                .findByEnabledTrue(pageable)
                 .map(userMapper::toResponse);
-        log.info("Retrieved all users successfully");
+        log.info("Retrieved all active users successfully");
         return PageResponseUtil.from(userPage);
     }
 
@@ -116,7 +117,10 @@ public class AdminServiceImpl implements AdminService {
                 direction
         );
         Page<SellerResponse> sellerPage = sellerRepository
-                .findByStatus(SellerStatus.PENDING, pageable)
+                .findByStatusAndUserEnabledTrue(
+                        SellerStatus.PENDING,
+                        pageable
+                )
                 .map(this::toSellerResponse);
         log.info("Retrieved pending sellers successfully");
         return PageResponseUtil.from(sellerPage);
@@ -135,30 +139,24 @@ public class AdminServiceImpl implements AdminService {
                                 sellerId
                         )
                 );
-
         SellerStatus newStatus = request.getStatus();
-
         if (newStatus != SellerStatus.APPROVED
                 && newStatus != SellerStatus.REJECTED) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleViolationException(
                     "Seller status can only be APPROVED or REJECTED"
             );
         }
-
         if (seller.getStatus() != SellerStatus.PENDING) {
-            throw new IllegalStateException(
+            throw new BusinessRuleViolationException(
                     "Only pending sellers can have their status updated"
             );
         }
-
         seller.setStatus(newStatus);
-
         log.info(
                 "Updated seller status successfully. sellerId: {}, status: {}",
                 sellerId,
                 newStatus
         );
-
         return toSellerResponse(seller);
     }
 

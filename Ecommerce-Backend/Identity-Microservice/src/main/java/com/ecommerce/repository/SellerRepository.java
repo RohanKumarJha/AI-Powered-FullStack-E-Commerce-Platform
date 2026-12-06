@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface SellerRepository extends JpaRepository<Seller, Long> {
 
-    Page<Seller> findByStatus(
+    Page<Seller> findByStatusAndUserEnabledTrue(
             SellerStatus status,
             Pageable pageable
     );

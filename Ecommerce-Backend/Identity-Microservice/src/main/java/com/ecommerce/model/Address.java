@@ -51,6 +51,10 @@ public class Address {
     @Builder.Default
     private Boolean isDefault = false;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean isActive = true;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

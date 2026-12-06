@@ -43,7 +43,6 @@ public class SellerServiceImpl implements SellerService {
     @Override
     @Transactional
     public UserResponse registerSeller(RegisterRequest request) {
-
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new ResourceAlreadyExistsException(
                     "User",
@@ -51,7 +50,6 @@ public class SellerServiceImpl implements SellerService {
                     request.getEmail()
             );
         }
-
         if (userRepository.existsByPhoneNumber(request.getPhoneNumber())) {
             throw new ResourceAlreadyExistsException(
                     "User",
@@ -59,36 +57,27 @@ public class SellerServiceImpl implements SellerService {
                     request.getPhoneNumber()
             );
         }
-
         Role sellerRole = roleRepository
                 .findByRoleType(RoleType.SELLER)
                 .orElseThrow(() ->
-                        new IllegalStateException(
+                        new ResourceNotFoundException(
                                 "Default SELLER role not found"
                         )
                 );
-
         User user = userFactory.createUser(request);
-
         user.setPassword(
                 passwordEncoder.encode(request.getPassword())
         );
-
         user.setRoles(Set.of(sellerRole));
-
         Seller seller = Seller.builder()
                 .status(SellerStatus.PENDING)
                 .build();
-
         user.addSeller(seller);
-
         User savedUser = userRepository.save(user);
-
         log.info(
                 "Registered seller successfully with userId: {}",
                 savedUser.getUserId()
         );
-
         return userMapper.toResponse(savedUser);
     }
 
@@ -126,9 +115,7 @@ public class SellerServiceImpl implements SellerService {
     }
 
     private SellerResponse toSellerResponse(Seller seller) {
-
         User user = seller.getUser();
-
         return SellerResponse.builder()
                 .sellerId(seller.getSellerId())
                 .userId(user.getUserId())

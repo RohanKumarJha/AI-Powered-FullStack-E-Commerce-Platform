@@ -18,15 +18,25 @@ public class AddressFactory {
     private final AddressRepository addressRepository;
 
     public Address createAddress(AddressRequest request) {
+
         log.debug("Creating address entity for request.");
+
         return addressMapper.toEntity(request);
     }
 
     public Address getAddressById(Long addressId) {
-        log.debug("Fetching address by id : {}",addressId);
-        return addressRepository.findById(addressId)
+
+        log.debug("Fetching active address by id: {}", addressId);
+
+        return addressRepository
+                .findByAddressIdAndIsActiveTrue(addressId)
                 .orElseThrow(() -> {
-                    log.warn("Address not found with id : {}",addressId);
+
+                    log.warn(
+                            "Active address not found with id: {}",
+                            addressId
+                    );
+
                     return new ResourceNotFoundException(
                             "Address",
                             "addressId",

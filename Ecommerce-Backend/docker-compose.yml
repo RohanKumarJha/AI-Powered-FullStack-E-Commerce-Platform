@@ -1,3 +1,4 @@
+
 services:
 
   # ==============================
@@ -7,13 +8,88 @@ services:
     image: eureka-server:v1
     container_name: eureka-server
     restart: unless-stopped
+
     ports:
       - "${EUREKA_PORT}:8761"
+
     environment:
       SPRING_PROFILES_ACTIVE: docker
       SERVER_PORT: 8761
+
     networks:
       - ecommerce-network
+
+
+  # ==============================
+  # Identity MySQL Database
+  # ==============================
+  identity-mysql:
+    image: mysql:8.4
+    container_name: identity-mysql
+    restart: unless-stopped
+
+    ports:
+      - "${IDENTITY_MYSQL_HOST_PORT}:3306"
+
+    environment:
+      MYSQL_DATABASE: ${IDENTITY_DATABASE}
+      MYSQL_USER: ${IDENTITY_USER}
+      MYSQL_PASSWORD: ${IDENTITY_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${IDENTITY_ROOT_PASSWORD}
+
+    volumes:
+      - identity-mysql-data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+    networks:
+      - ecommerce-network
+
+
+  # ==============================
+  # Identity Microservice
+  # ==============================
+  identity-service:
+    image: identity-microservice:v1
+    container_name: identity-service
+    restart: unless-stopped
+
+    ports:
+      - "${IDENTITY_SERVICE_HOST_PORT}:8081"
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_APPLICATION_NAME: identity-service
+      SERVER_PORT: 8081
+
+      # Database configuration
+      IDENTITY_DATABASE: ${IDENTITY_DATABASE}
+      IDENTITY_USER: ${IDENTITY_USER}
+      IDENTITY_PASSWORD: ${IDENTITY_PASSWORD}
+
+      # Eureka configuration
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: ${IDENTITY_EUREKA_REGISTER_WITH_EUREKA}
+      EUREKA_CLIENT_FETCH_REGISTRY: ${IDENTITY_EUREKA_FETCH_REGISTRY}
+      EUREKA_INSTANCE_HOSTNAME: ${IDENTITY_EUREKA_INSTANCE_HOSTNAME}
+
+      # JWT configuration
+      JWT_SECRET: ${JWT_SECRET}
+
+    depends_on:
+      identity-mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+
+    networks:
+      - ecommerce-network
+
 
 # ==============================
 # Docker Network
@@ -21,3 +97,10 @@ services:
 networks:
   ecommerce-network:
     driver: bridge
+
+
+# ==============================
+# Persistent Volumes
+# ==============================
+volumes:
+  identity-mysql-data:
